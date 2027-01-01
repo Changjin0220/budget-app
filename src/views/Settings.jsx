@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useAuth } from '../components/AuthGate'
 import { signOutAndClear, addSlot } from '../data/auth'
 import { useApp, ensureShape } from '../data/store'
+import { switchYear, yearOptions, kstYear } from '../data/years'
 import { Card, useConfirm } from '../components/ui'
 import { uid } from '../utils/id'
 import { won, parseNum } from '../utils/format'
@@ -219,8 +220,11 @@ export default function Settings() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 16 }}>
           <div className="field">
             <label>연도</label>
-            <input className="input" type="number" value={s.year} disabled={isCommon}
-              onChange={(e) => mutate((d) => { d.settings.year = Number(e.target.value) || d.settings.year })} />
+            <select className="input" value={s.year} disabled={isCommon}
+              onChange={(e) => { const y = Number(e.target.value); mutate((d) => switchYear(d, y)) }}>
+              {yearOptions(state, kstYear()).map((y) => <option key={y} value={y}>{y}년{y === kstYear() ? ' (올해)' : ''}</option>)}
+            </select>
+            <span className="helper">지난해 내역은 그대로 보관돼요. 앱을 다시 열면 올해로 돌아와요.</span>
           </div>
           <div className="field">
             <label>가계부 시작일 (매월 며칠부터)</label>

@@ -1,3 +1,4 @@
+import { allMonthlies, monthlyOf, smsYear } from './years'
 // ============================================================
 // 자동 수집 inbox (Supabase REST)
 // 아이폰 단축어가 카드 승인 문자를 inbox 테이블에 넣고,
@@ -60,16 +61,17 @@ create policy "inbox mark" on inbox for update using (true) with check (true);
 // list: [{ id, parsed, major, minor, payment }]
 export function pushInboxRows(d, list, makeId) {
   const seen = new Set()
-  for (let mo = 1; mo <= 12; mo++) for (const r of d.monthly[mo]?.rows || []) if (r.source) seen.add(r.source)
+  for (const M of allMonthlies(d)) for (let mo = 1; mo <= 12; mo++) for (const r of M[mo]?.rows || []) if (r.source) seen.add(r.source)
   let added = 0
   for (const x of list) {
     const p = x.parsed
     const source = `sms:${x.id}`
-    if (!p?.ok || seen.has(source) || !d.monthly[p.month]) continue
+    if (!p?.ok || seen.has(source) || !(p.month >= 1 && p.month <= 12)) continue
+    const M = monthlyOf(d, smsYear(x.received_at, p.month))
     if (x.payment && !d.settings.payments.includes(x.payment)) d.settings.payments.push(x.payment)
     const memo = [p.cancel ? '승인취소' : '', p.installment ? `${p.installment}개월 할부` : '', x.auto ? '문자자동반영' : '문자자동']
       .filter(Boolean).join(' · ')
-    d.monthly[p.month].rows.push({
+    M[p.month].rows.push({
       id: makeId(), day: p.day, kind: 'expense',
       major: x.major, minor: x.minor,
       amount: p.cancel ? -p.amount : p.amount,

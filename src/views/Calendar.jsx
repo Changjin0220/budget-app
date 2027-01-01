@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useApp } from '../data/store'
+import { useApp, rolled } from '../data/store'
 import { cloudEnabled, cloudLoad } from '../data/cloud'
 import { loadState } from '../data/storage'
 import { notesFetch, notesAdd, notesDelete, notesUpdate } from '../data/calendarNotes'
@@ -50,7 +50,7 @@ export default function Calendar() {
       if (cloudEnabled(syncConfig)) {
         try { const r = await cloudLoad(syncConfig, o); if (r?.state) s = r.state } catch { /* 로컬 사본으로 */ }
       }
-      out[o] = s?.monthly || {}
+      out[o] = rolled(s)?.monthly || {}
     }
     setOtherMonthly(out)
   }, [othersKey, syncConfig])

@@ -8,6 +8,13 @@ import {
   cloudEnabled, cloudLoad, cloudSave, cloudTest,
 } from './cloud'
 import { mergeMany, syncCategoryLists } from './merge'
+import { rollToYear, kstYear } from './years'
+
+// 읽기 전용 사본(공통·상대방)용: 새해로 넘긴 모습만 만들어 보여줌(저장 안 함)
+export function rolled(s) {
+  if (!s?.settings || !(s.settings.year < kstYear())) return s
+  const c = structuredClone(s); rollToYear(c, kstYear()); return c
+}
 
 const Ctx = createContext(null)
 
@@ -26,11 +33,12 @@ export function ensureShape(s) {
   if (!out.loans) out.loans = []
   if (!out.assets) out.assets = defaultAssets()
   if (!out.posts) out.posts = []
+  if (!out.archive) out.archive = {}
   return out
 }
 
 function loadCommonMerged() {
-  return mergeMany(PROFILES.map((p) => [ensureShape(loadState(p.id)), p.id]))
+  return mergeMany(PROFILES.map((p) => [rolled(ensureShape(loadState(p.id))), p.id]))
 }
 
 function catFingerprint(s) {
@@ -153,7 +161,7 @@ export function AppProvider({ children, hid }) {
     }
     const ids = PROFILES.map((p) => p.id)
     const list = await Promise.all(ids.map(loadOne))
-    setState(mergeMany(list.map((s, i) => [s, ids[i]])))
+    setState(mergeMany(list.map((s, i) => [rolled(s), ids[i]])))
   }, [])
 
   const setProfile = useCallback((p) => {
@@ -262,6 +270,16 @@ export function AppProvider({ children, hid }) {
   const lastSyncedCatsRef = useRef(null)
   const catSyncTimer = useRef(null)
   // 프로필이 바뀌면(전환) 이전 프로필 기준값을 들고 있지 않도록 초기화
+  const yearCheckedRef = useRef(null)
+  // 새해가 되면 한 번 올해로 넘김(지난해는 보관함으로). 클라우드 확인이 끝난 뒤에 해서 최신본 기준으로 넘김
+  useEffect(() => {
+    if (!state || isCommon) return
+    if (cloudEnabled(syncConfig) ? syncStatus !== 'synced' : syncStatus === 'syncing') return
+    if (yearCheckedRef.current === profile) return // 한 번만: 그 뒤 설정에서 지난해를 골라 보는 건 막지 않음
+    yearCheckedRef.current = profile
+    if (state.settings.year < kstYear()) mutate((d) => { rollToYear(d, kstYear()) })
+  }, [profile, state, isCommon, syncStatus, syncConfig, mutate])
+
   useEffect(() => { lastSyncedCatsRef.current = null }, [profile])
   useEffect(() => {
     if (!profile || isCommon || !state) return
