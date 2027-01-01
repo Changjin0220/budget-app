@@ -5,7 +5,7 @@ function grp(name, subs) {
   return { id: uid('g'), name, subs: subs.map((s) => ({ id: uid('s'), name: s })) }
 }
 
-export function defaultSettings(year = 2026) {
+export function defaultSettings(year = new Date().getFullYear()) {
   return {
     year,
     startDay: 5,             // 가계부 시작일
@@ -56,7 +56,7 @@ export function emptyMonthly() {
   return m
 }
 
-export function defaultState(year = 2026) {
+export function defaultState(year = new Date().getFullYear()) {
   return {
     version: 1,
     settings: defaultSettings(year),
@@ -66,6 +66,7 @@ export function defaultState(year = 2026) {
     loans: [],
     assets: defaultAssets(),
     posts: [],
+    archive: {},   // 지난 연도: { 2026: { monthly, assets } }
   }
 }
 

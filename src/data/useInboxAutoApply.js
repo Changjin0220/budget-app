@@ -35,7 +35,7 @@ export function useInboxAutoApply() {
         if (handled.has(x.id) || !x.parsed.ok || x.parsed.cancel) continue
         const h = hints.exact(x.parsed.merchant)
         if (!h?.major) continue
-        auto.push({ id: x.id, parsed: x.parsed, major: h.major, minor: h.minor, payment: matchPayment(x.parsed, s.settings.payments), auto: true })
+        auto.push({ id: x.id, received_at: x.received_at, parsed: x.parsed, major: h.major, minor: h.minor, payment: matchPayment(x.parsed, s.settings.payments), auto: true })
       }
       if (!auto.length && !handled.size) return
       const rm = new Set(removals.map((x) => x.rowId))
